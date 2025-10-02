@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd 
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+    <http:listener-config name="Craftsoft-Note-Records-Management-Final-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="Craftsoft-Note-Records-Management-Final-config" api="resource::037dd6d0-eac8-42e9-84bf-96f45a72eecc:craftnoteapi2:1.0.0:raml:zip:Craftsoft Note Records Management Final.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <db:config name="Database_Config" doc:name="Database Config" doc:id="ed05fd22-bbb6-4b6b-af01-40f53d142a35" >
+		<db:my-sql-connection host="localhost" port="3306" user="root" password="Haset" database="craftsoft_notes" />
+	</db:config>
+	<flow name="Craftsoft-Note-Records-Management-Final-main">
+        <http:listener config-ref="Craftsoft-Note-Records-Management-Final-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="Craftsoft-Note-Records-Management-Final-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="Craftsoft-Note-Records-Management-Final-console">
+        <http:listener config-ref="Craftsoft-Note-Records-Management-Final-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="Craftsoft-Note-Records-Management-Final-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="put:\notes\(noteId):application\json:Craftsoft-Note-Records-Management-Final-config">
+        <db:select doc:name="Select" doc:id="043021e2-3802-4448-9320-4cb6fa5449d0" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT * FROM notes_b43 WHERE id = :id;]]></db:sql>
+		</db:select>
+		<choice doc:name="Choice" doc:id="72515da7-15a8-404b-b278-b7a335c5b0d9" >
+			<when expression="#[attributes.uriParams.id]">
+				<db:update doc:name="Update" doc:id="ca88e60d-2425-41c5-a838-86ddc247c1b4" config-ref="Database_Config">
+					<db:sql ><![CDATA[UPDATE notes_b43 SET title = :title, content = :content, createdAt = :createdAt, updatedAt = :updatedAt,
+WHERE id = :id;
+]]></db:sql>
+					<db:input-parameters ><![CDATA[#[{
+  title: payload.title, 
+  content: payload.content,
+  createdAt: payload.createdAt,
+ updatedAt: payload.updatedAt
+ }]]]></db:input-parameters>
+				</db:update>
+			</when>
+			<otherwise >
+				<db:insert doc:name="Insert" doc:id="19d8b43d-a0a4-41e4-b270-7aca21621228" config-ref="Database_Config">
+			<db:sql><![CDATA[INSERT INTO notes_b43 (id, title, content, createdAt, updatedAt) VALUES (:id, :title, :content,:createdAt, :updatedAt);]]></db:sql>
+		</db:insert>
+			</otherwise>
+		</choice>
+		<ee:transform doc:name="Transform Message" doc:id="d6b9c750-3691-4dc2-b8ac-9a720944591d" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload
+	]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<set-payload value="Return Sucess " doc:name="Set Payload" doc:id="2cc3ffb9-3aa3-4dd8-9d3f-660a19b81870" />
+		<logger level="INFO" doc:name="Logger" doc:id="af4255de-80f2-4f5d-8c2b-65adf20e2e07" />
+    </flow>
+    <flow name="delete:\notes\(noteId):Craftsoft-Note-Records-Management-Final-config">
+        <db:delete doc:name="Delete" doc:id="9809784d-2363-4485-9226-3b294aecc878" config-ref="Database_Config">
+			<db:sql ><![CDATA[DELETE FROM notes_b43 WHERE id = :noteId;]]></db:sql>
+		</db:delete>
+		<ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="noteId"><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "message": "Record Deleted Successfully"
+}]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+    </flow>
+    <flow name="get:\notes:Craftsoft-Note-Records-Management-Final-config">
+        <db:select doc:name="Select" doc:id="afde5cc9-b995-4ad1-ad93-711697637626" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT * FROM notes_b43 WHERE updatedAt IS NOT NULL;]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\notes\(noteId):Craftsoft-Note-Records-Management-Final-config">
+        <db:select doc:name="Select" doc:id="79985600-76d3-4d55-99f8-ac48bf5c0e87" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT * FROM notes_b43 WHERE id = :noteId AND updatedAt IS NOT NULL]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="noteId">attributes.uriParams.'noteId'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id: 102,
+  title: "ABC",
+  content: "Note Description ………",
+  createdAt: "2025-09-25T12:00:00Z",
+  updatedAt: "2025-09-25T12:00:00Z"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\notes:application\json:Craftsoft-Note-Records-Management-Final-config">
+        <db:insert doc:name="Insert" doc:id="3be4d8f3-edc4-48f1-86c0-c004e029061c" config-ref="Database_Config">
+			<db:sql ><![CDATA[INSERT INTO notes_b43 (id, title, content,createdAt, updatedAt) VALUES (:id, :title, :content, :createdAt, :updatedAt);]]></db:sql>
+		</db:insert>
+		<ee:transform doc:name="Transform Message" doc:id="822c5f38-f4ae-49cc-876f-86b8aeb18d26" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	id: payload.id,
+	title: payload.title,
+	content: payload.content,
+	createdAt: payload.createdAt,
+    updatedAt: payload.updatedAt
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<set-payload value="Return success message " doc:name="Set Payload" doc:id="583f77fd-3e2c-4b28-8487-92235637f51b" />
+    </flow>
+</mule>
